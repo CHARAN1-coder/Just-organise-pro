@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Just Organize Pro</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for small charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root{
+      --bg:#f3f6fb; --card:#ffffff; --muted:#6b7280; --accent:#0ea5e9;
+    }
+    .dark { --bg:#071226; --card:#071a2a; --muted:#9aa9bb; --accent:#38bdf8; color: #e6eef8; }
+    body { background: var(--bg); font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto; }
+    .card { background: var(--card); border-radius: 12px; box-shadow: 0 8px 22px rgba(8,16,30,0.06); padding: 16px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; color: var(--muted); }
+    .sidebar { width: 260px; }
+    .sticky-top { position: sticky; top: 12px; }
+    .file-thumb { max-width: 100%; border-radius: 8px; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <div class="flex min-h-screen">
+    <!-- Sidebar -->
+    <aside class="sidebar p-5">
+      <div class="mb-6">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-white font-bold">JO</div>
+          <div>
+            <div class="text-lg font-semibold">Just Organize Pro</div>
+            <div class="small">All your life in one place</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="space-y-2">
+        <button class="w-full text-left nav-btn py-2 px-3 rounded-md flex items-center gap-3 bg-slate-50" data-view="dashboard">
+          <span>🏠</span><span>Dashboard</span>
+        </button>
+        <button class="w-full text-left nav-btn py-2 px-3 rounded-md flex items-center gap-3" data-view="tasks">
+          <span>🗒️</span><span>Tasks</span>
+        </button>
+        <button class="w-full text-left nav-btn py-2 px-3 rounded-md flex items-center gap-3" data-view="calendar">
+          <span>📅</span><span>Calendar</span>
+        </button>
+        <button class="w-full text-left nav-btn py-2 px-3 rounded-md flex items-center gap-3" data-view="expenses">
+          <span>💰</span><span>Expenses</span>
+        </button>
+        <button class="w-full text-left nav-btn py-2 px-3 rounded-md flex items-center gap-3" data-view="habits">
+          <span>🎯</span><span>Habits</span>
+        </button>
+        <button class="w-full text-left nav-btn py-2 px-3 rounded-md flex items-center gap-3" data-view="bills">
+          <span>📋</span><span>Bills</span>
+        </button>
+        <button class="w-full text-left nav-btn py-2 px-3 rounded-md flex items-center gap-3" data-view="contacts">
+          <span>👥</span><span>Contacts</span>
+        </button>
+        <button class="w-full text-left nav-btn py-2 px-3 rounded-md flex items-center gap-3" data-view="files">
+          <span>📎</span><span>Attachments</span>
+        </button>
+      </nav>
+
+      <div class="mt-6 sticky-top">
+        <div class="card">
+          <div class="flex items-center justify-between mb-3">
+            <div class="small">Theme</div>
+            <button id="themeToggle" class="py-1 px-2 rounded-md small">Toggle</button>
+          </div>
+          <div class="small mb-2">Backup / Restore</div>
+          <div class="flex gap-2">
+            <button id="exportBtn" class="btn bg-slate-100 px-2 py-1 rounded">Export</button>
+            <input id="importFile" type="file" accept="application/json" class="hidden"/>
+            <button id="importBtn" class="btn bg-slate-100 px-2 py-1 rounded">Import</button>
+          </div>
+          <div class="mt-3">
+            <button id="notifyPermission" class="w-full bg-indigo-500 text-white py-2 rounded-md">Enable Reminders</button>
+          </div>
+        </div>
+
+        <div class="card mt-4">
+          <div class="small">Quick Actions</div>
+          <div class="mt-2 grid grid-cols-1 gap-2">
+            <button id="quickAddTask" class="py-2 rounded bg-emerald-100">Add Task</button>
+            <button id="quickAddExpense" class="py-2 rounded bg-rose-100">Add Expense</button>
+            <button id="quickAddHabit" class="py-2 rounded bg-yellow-100">Add Habit</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="flex-1 p-6">
+      <!-- Header row -->
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h1 class="text-2xl font-semibold">Dashboard</h1>
+          <div class="small">Overview & shortcuts</div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="small text-right">
+            <div id="todayDate"></div>
+            <div id="localTime" class="muted small"></div>
+          </div>
+          <div class="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center">C</div>
+        </div>
+      </div>
+
+      <!-- Views container -->
+      <section id="views">
+        <!-- Dashboard -->
+        <div class="view card mb-6" data-view="dashboardView">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-4">
+              <h3 class="font-semibold">Today's Tasks</h3>
+              <div id="dashTasks" class="mt-3 space-y-2 small"></div>
+            </div>
+            <div class="p-4">
+              <h3 class="font-semibold">Expenses (7 days)</h3>
+              <canvas id="dashExpenseChart" height="120"></canvas>
+            </div>
+            <div class="p-4">
+              <h3 class="font-semibold">Habits Progress</h3>
+              <div id="dashHabits" class="mt-3 small"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tasks View -->
+        <div class="view hidden card mb-6" data-view="tasksView">
+          <div class="flex gap-4">
+            <div class="w-1/3">
+              <h2 class="text-lg font-semibold mb-2">Add Task</h2>
+              <input id="taskTitle" class="w-full border rounded px-2 py-2 mb-2" placeholder="Task title">
+              <input id="taskDue" type="date" class="w-full border rounded px-2 py-2 mb-2">
+              <select id="taskPriority" class="w-full border rounded px-2 py-2 mb-2">
+                <option value="low">Low</option><option value="normal" selected>Normal</option><option value="high">High</option>
+              </select>
+              <textarea id="taskNote" class="w-full border rounded px-2 py-2 mb-2" placeholder="Note (optional)"></textarea>
+              <div class="flex gap-2">
+                <button id="addTaskBtn" class="bg-emerald-500 text-white px-3 py-2 rounded">Add</button>
+                <button id="clearCompletedBtn" class="px-3 py-2 rounded border">Clear Done</button>
+              </div>
+            </div>
+
+            <div class="flex-1">
+              <h2 class="text-lg font-semibold mb-2">Tasks</h2>
+              <div id="taskList" class="space-y-2 max-h-[60vh] overflow-auto"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Calendar View (simple list by date) -->
+        <div class="view hidden card mb-6" data-view="calendarView">
+          <div class="flex gap-4">
+            <div class="w-1/3">
+              <h2 class="text-lg font-semibold mb-2">Add Event</h2>
+              <input id="eventTitle" class="w-full border rounded px-2 py-2 mb-2" placeholder="Event title">
+              <input id="eventDate" type="date" class="w-full border rounded px-2 py-2 mb-2">
+              <input id="eventTime" type="time" class="w-full border rounded px-2 py-2 mb-2">
+              <button id="addEventBtn" class="bg-sky-500 text-white px-3 py-2 rounded">Add Event</button>
+            </div>
+            <div class="flex-1">
+              <h2 class="text-lg font-semibold mb-2">Upcoming Events</h2>
+              <div id="eventsList" class="space-y-2 max-h-[60vh] overflow-auto"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Expenses -->
+        <div class="view hidden card mb-6" data-view="expensesView">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <h2 class="text-lg font-semibold mb-2">Add Expense</h2>
+              <input id="expenseTitle" class="w-full border rounded px-2 py-2 mb-2" placeholder="Title">
+              <input id="expenseAmount" type="number" class="w-full border rounded px-2 py-2 mb-2" placeholder="Amount">
+              <input id="expenseDate" type="date" class="w-full border rounded px-2 py-2 mb-2">
+              <select id="expenseCategory" class="w-full border rounded px-2 py-2 mb-2">
+                <option>Food</option><option>Transport</option><option>Groceries</option><option>Bills</option><option>Other</option>
+              </select>
+              <button id="addExpenseBtn" class="bg-rose-500 text-white px-3 py-2 rounded">Add Expense</button>
+              <button id="exportExpensesBtn" class="mt-2 px-3 py-2 border rounded">Export CSV</button>
+            </div>
+            <div class="md:col-span-2">
+              <h2 class="text-lg font-semibold mb-2">Expenses</h2>
+              <div id="expensesList" class="space-y-2 max-h-[60vh] overflow-auto"></div>
+              <div class="mt-4 card">
+                <canvas id="expensesChart" height="120"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Habits -->
+        <div class="view hidden card mb-6" data-view="habitsView">
+          <div class="flex gap-4">
+            <div class="w-1/3">
+              <h2 class="text-lg font-semibold mb-2">Add Habit</h2>
+              <input id="habitTitle" class="w-full border rounded px-2 py-2 mb-2" placeholder="Habit name (e.g., Read)">
+              <input id="habitGoal" type="number" class="w-full border rounded px-2 py-2 mb-2" placeholder="Daily goal (minutes)">
+              <button id="addHabitBtn" class="bg-yellow-400 px-3 py-2 rounded">Add Habit</button>
+            </div>
+            <div class="flex-1">
+              <h2 class="text-lg font-semibold mb-2">Habits</h2>
+              <div id="habitsList" class="space-y-2 max-h-[60vh] overflow-auto"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bills -->
+        <div class="view hidden card mb-6" data-view="billsView">
+          <div class="flex gap-4">
+            <div class="w-1/3">
+              <h2 class="text-lg font-semibold mb-2">Add Bill</h2>
+              <input id="billTitle" class="w-full border rounded px-2 py-2 mb-2" placeholder="Bill name">
+              <input id="billAmount" type="number" class="w-full border rounded px-2 py-2 mb-2" placeholder="Amount">
+              <input id="billDate" type="date" class="w-full border rounded px-2 py-2 mb-2" placeholder="Due date">
+              <select id="billRepeat" class="w-full border rounded px-2 py-2 mb-2">
+                <option value="none">No repeat</option>
+                <option value="monthly">Monthly</option>
+                <option value="yearly">Yearly</option>
+              </select>
+              <button id="addBillBtn" class="bg-indigo-500 text-white px-3 py-2 rounded">Add Bill</button>
+            </div>
+            <div class="flex-1">
+              <h2 class="text-lg font-semibold mb-2">Bills</h2>
+              <div id="billsList" class="space-y-2 max-h-[60vh] overflow-auto"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contacts -->
+        <div class="view hidden card mb-6" data-view="contactsView">
+          <div class="flex gap-4">
+            <div class="w-1/3">
+              <h2 class="text-lg font-semibold mb-2">Add Contact</h2>
+              <input id="contactName" class="w-full border rounded px-2 py-2 mb-2" placeholder="Name">
+              <input id="contactPhone" class="w-full border rounded px-2 py-2 mb-2" placeholder="Phone">
+              <input id="contactBirthday" type="date" class="w-full border rounded px-2 py-2 mb-2">
+              <button id="addContactBtn" class="bg-slate-500 text-white px-3 py-2 rounded">Add Contact</button>
+            </div>
+            <div class="flex-1">
+              <h2 class="text-lg font-semibold mb-2">Contacts</h2>
+              <div id="contactsList" class="space-y-2 max-h-[60vh] overflow-auto"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Files / Attachments -->
+        <div class="view hidden card mb-6" data-view="filesView">
+          <div class="flex gap-4">
+            <div class="w-1/3">
+              <h2 class="text-lg font-semibold mb-2">Add Attachment</h2>
+              <input id="fileInput" type="file" class="mb-2">
+              <button id="uploadFileBtn" class="bg-slate-500 text-white px-3 py-2 rounded">Upload</button>
+            </div>
+            <div class="flex-1">
+              <h2 class="text-lg font-semibold mb-2">Attachments</h2>
+              <div id="filesList" class="space-y-2 max-h-[60vh] overflow-auto"></div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- App script -->
+  <script>
+  // --------- App storage keys & state ----------
+  const KEY = "justorganize_v1";
+  let state = loadState();
+  // state schema: { tasks:[], events:[], expenses:[], habits:[], bills:[], contacts:[], files:[] }
+
+  function loadState(){
+    try {
+      const raw = localStorage.getItem(KEY);
+      if(!raw) {
+        const s = { tasks:[], events:[], expenses:[], habits:[], bills:[], contacts:[], files:[] };
+        localStorage.setItem(KEY, JSON.stringify(s));
+        return s;
+      }
+      return JSON.parse(raw);
+    } catch(e) { return { tasks:[], events:[], expenses:[], habits:[], bills:[], contacts:[], files:[] }; }
+  }
+  function saveState(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+  // --------- Utilities ----------
+  function $(id){ return document.getElementById(id); }
+  function isoToday(){ const d=new Date(); return d.toISOString().slice(0,10); }
+  function formatDate(d){ if(!d) return ""; const t=new Date(d); return t.toLocaleDateString(); }
+  function nowStr(){ const t=new Date(); return t.toLocaleString(); }
+
+  // --------- Init UI, date & nav ----------
+  $('todayDate').textContent = new Date().toLocaleDateString();
+  setInterval(()=> $('localTime').textContent = new Date().toLocaleTimeString(),1000);
+
+  // nav buttons
+  document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', (e)=> {
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('bg-slate-50'));
+    e.currentTarget.classList.add('bg-slate-50');
+    const view = e.currentTarget.dataset.view;
+    showView(view);
+  }));
+
+  function showView(name){
+    document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));
+    switch(name){
+      case 'dashboard': document.querySelector('[data-view="dashboardView"]').classList.remove('hidden'); break;
+      case 'tasks': document.querySelector('[data-view="tasksView"]').classList.remove('hidden'); break;
+      case 'calendar': document.querySelector('[data-view="calendarView"]').classList.remove('hidden'); break;
+      case 'expenses': document.querySelector('[data-view="expensesView"]').classList.remove('hidden'); break;
+      case 'habits': document.querySelector('[data-view="habitsView"]').classList.remove('hidden'); break;
+      case 'bills': document.querySelector('[data-view="billsView"]').classList.remove('hidden'); break;
+      case 'contacts': document.querySelector('[data-view="contactsView"]').classList.remove('hidden'); break;
+      case 'files': document.querySelector('[data-view="filesView"]').classList.remove('hidden'); break;
+      default: document.querySelector('[data-view="dashboardView"]').classList.remove('hidden'); break;
+    }
+    refreshAll();
+  }
+
+  // default show dashboard
+  showView('dashboard');
+
+  // --------- Dashboard refresh ----------
+  let dashExpenseChart = null;
+  function refreshDashboard(){
+    // tasks today
+    const today = isoToday();
+    const todays = state.tasks.filter(t => !t.done && (!t.due || t.due === today));
+    const el = $('dashTasks'); el.innerHTML = "";
+    if(todays.length===0) el.innerHTML = '<div class="small muted">No tasks for today</div>';
+    todays.slice(0,6).forEach(t => {
+      const div = document.createElement('div'); div.className='flex justify-between';
+      div.innerHTML = `<div><strong>${escapeHtml(t.title)}</strong><div class="small">${t.due?formatDate(t.due):''} • ${t.priority}</div></div>
+                        <div><input type="checkbox" data-id="${t.id}" ${t.done?'checked':''}></div>`;
+      el.appendChild(div);
+    });
+    el.querySelectorAll('input[type="checkbox"]').forEach(cb=>{
+      cb.addEventListener('change', (e)=> {
+        const id=e.target.dataset.id; const t = state.tasks.find(x=>x.id===id); if(t){ t.done=e.target.checked; saveState(); refreshAll(); }
+      });
+    });
+
+    // expenses chart (7 days)
+    const last7 = []; for(let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); last7.push(d.toISOString().slice(0,10)); }
+    const amounts = last7.map(day => state.expenses.filter(e=>e.date===day).reduce((s,x)=>s+Number(x.amount||0),0));
+    const ctx = $('dashExpenseChart').getContext('2d');
+    if(dashExpenseChart) dashExpenseChart.destroy();
+    dashExpenseChart = new Chart(ctx, { type:'bar', data:{ labels:last7, datasets:[{ label:'Daily', data:amounts, backgroundColor:'#60a5fa'}] }, options:{ plugins:{ legend:{display:false} } } });
+
+    // habits
+    const hEl = $('dashHabits'); hEl.innerHTML = "";
+    state.habits.forEach(h => {
+      const doneCount = (h.logs||[]).filter(l => l === isoToday()).length;
+      const div = document.createElement('div'); div.innerHTML = `<div class="small">${escapeHtml(h.title)} • goal: ${h.goal} <span class="font-semibold">${doneCount}</span></div>`;
+      hEl.appendChild(div);
+    });
+  }
+
+  // --------- Tasks ----------
+  function makeId(prefix='id'){ return prefix+'_'+Math.random().toString(36).slice(2,9); }
+
+  $('addTaskBtn').addEventListener('click', ()=>{
+    const title = $('taskTitle').value.trim(); if(!title) return alert('Enter task title');
+    const t = { id: makeId('task'), title, due: $('taskDue').value||'', priority: $('taskPriority').value||'normal', note: $('taskNote').value||'', done:false, created: new Date().toISOString() };
+    state.tasks.push(t); saveState(); $('taskTitle').value=''; $('taskDue').value=''; $('taskNote').value=''; refreshAll(); showView('tasks');
+  });
+
+  $('clearCompletedBtn').addEventListener('click', ()=> { state.tasks = state.tasks.filter(t=>!t.done); saveState(); refreshAll(); });
+
+  function refreshTasks(){
+    const list = $('taskList'); list.innerHTML='';
+    const sorted = state.tasks.slice().sort((a,b)=> a.done - b.done || (a.due||'').localeCompare(b.due||''));
+    if(sorted.length===0) list.innerHTML = '<div class="small muted">No tasks</div>';
+    sorted.forEach(t => {
+      const div = document.createElement('div'); div.className='p-2 border rounded flex justify-between items-center';
+      div.innerHTML = `<div>
+        <div class="${t.done?'line-through muted':''} font-medium">${escapeHtml(t.title)}</div>
+        <div class="small">${t.due?formatDate(t.due):''} • ${t.note||''}</div>
+      </div>
+      <div class="flex gap-2 items-center">
+        <input type="checkbox" data-id="${t.id}" ${t.done?'checked':''}>
+        <button class="px-2 py-1 text-sm border rounded del-task" data-id="${t.id}">Delete</button>
+      </div>`;
+      list.appendChild(div);
+    });
+    list.querySelectorAll('input[type="checkbox"]').forEach(cb=>cb.addEventListener('change', e=>{ const id=e.target.dataset.id; const t=state.tasks.find(x=>x.id===id); if(t){t.done=e.target.checked; saveState(); refreshAll();}}));
+    list.querySelectorAll('.del-task').forEach(btn=>btn.addEventListener('click', e=>{ if(!confirm('Delete task?')) return; const id=e.target.dataset.id; state.tasks=state.tasks.filter(x=>x.id!==id); saveState(); refreshAll(); }));
+  }
+
+  // --------- Calendar (events) ----------
+  $('addEventBtn').addEventListener('click', ()=> {
+    const title = $('eventTitle').value.trim(); const date = $('eventDate').value; if(!title||!date) return alert('Title & date required');
+    const ev = { id: makeId('ev'), title, date, time: $('eventTime').value||'' };
+    state.events.push(ev); saveState(); $('eventTitle').value=''; $('eventDate').value=''; $('eventTime').value=''; refreshAll(); showView('calendar');
+  });
+
+  function refreshEvents(){
+    const list = $('eventsList'); list.innerHTML = '';
+    const sorted = state.events.slice().sort((a,b)=> a.date.localeCompare(b.date));
+    if(sorted.length===0) list.innerHTML = '<div class="small muted">No events</div>';
+    sorted.forEach(ev=>{
+      const div = document.createElement('div'); div.className='p-2 border rounded flex justify-between';
+      div.innerHTML = `<div><strong>${escapeHtml(ev.title)}</strong><div class="small">${formatDate(ev.date)} ${ev.time?ev.time:''}</div></div>
+        <div><button class="px-2 py-1 text-sm border del-ev" data-id="${ev.id}">Delete</button></div>`;
+      list.appendChild(div);
+    });
+    list.querySelectorAll('.del-ev').forEach(btn=>btn.addEventListener('click', e=>{ if(!confirm('Delete event?')) return; state.events=state.events.filter(x=>x.id!==btn.dataset.id); saveState(); refreshAll(); }));
+  }
+
+  // --------- Expenses ----------
+  $('addExpenseBtn').addEventListener('click', ()=> {
+    const title = $('expenseTitle').value.trim(); const amount = parseFloat($('expenseAmount').value||0); const date = $('expenseDate').value||isoToday(); const cat = $('expenseCategory').value||'Other';
+    if(!title||!amount) return alert('Title & amount required');
+    state.expenses.push({ id: makeId('exp'), title, amount, date, category: cat });
+    saveState(); $('expenseTitle').value=''; $('expenseAmount').value=''; $('expenseDate').value=''; refreshAll(); showView('expenses');
+  });
+
+  $('exportExpensesBtn').addEventListener('click', ()=> {
+    const rows = [['Date','Title','Category','Amount']];
+    state.expenses.forEach(e=> rows.push([e.date, e.title, e.category, e.amount]));
+    const csv = rows.map(r=> r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='expenses.csv'; a.click();
+  });
+
+  function refreshExpenses(){
+    const list = $('expensesList'); list.innerHTML='';
+    const sorted = state.expenses.slice().sort((a,b)=> new Date(b.date)-new Date(a.date));
+    if(sorted.length===0) list.innerHTML = '<div class="small muted">No expenses</div>';
+    let total=0;
+    sorted.forEach(e=>{
+      total += Number(e.amount || 0);
+      const div = document.createElement('div'); div.className='p-2 border rounded flex justify-between';
+      div.innerHTML = `<div><strong>${escapeHtml(e.title)}</strong><div class="small">${formatDate(e.date)} • ${escapeHtml(e.category)}</div></div>
+        <div><div class="font-semibold">₹${Number(e.amount).toFixed(2)}</div> <button class="px-2 py-1 text-sm border del-exp" data-id="${e.id}">Delete</button></div>`;
+      list.appendChild(div);
+    });
+    $('expensesChart').style.display = sorted.length ? 'block' : 'none';
+    list.querySelectorAll('.del-exp').forEach(b=>b.addEventListener('click', e=>{ if(!confirm('Delete expense?')) return; state.expenses=state.expenses.filter(x=>x.id!==b.dataset.id); saveState(); refreshAll(); }));
+    drawExpensesChart();
+  }
+
+  let expensesChart = null;
+  function drawExpensesChart(){
+    const ctx = $('expensesChart').getContext('2d');
+    const byCat = {};
+    state.expenses.forEach(e => { byCat[e.category] = (byCat[e.category]||0) + Number(e.amount||0); });
+    const labels = Object.keys(byCat); const data = labels.map(l=>byCat[l]);
+    if(expensesChart) expensesChart.destroy();
+    expensesChart = new Chart(ctx, { type:'pie', data:{ labels, datasets:[{ data, backgroundColor:['#ef4444','#f97316','#f59e0b','#10b981','#3b82f6','#8b5cf6'] }]}, options:{plugins:{legend:{position:'bottom'}}} });
+  }
+
+  // --------- Habits ----------
+  $('addHabitBtn').addEventListener('click', ()=> {
+    const title = $('habitTitle').value.trim(); const goal = Number($('habitGoal').value||0);
+    if(!title||!goal) return alert('Habit name & goal required');
+    state.habits.push({ id: makeId('habit'), title, goal, logs:[] });
+    saveState(); $('habitTitle').value=''; $('habitGoal').value=''; refreshAll(); showView('habits');
+  });
+
+  function refreshHabits(){
+    const list = $('habitsList'); list.innerHTML = '';
+    if(state.habits.length===0) list.innerHTML = '<div class="small muted">No habits</div>';
+    state.habits.forEach(h=>{
+      const todayLogged = (h.logs||[]).includes(isoToday());
+      const div = document.createElement('div'); div.className='p-2 border rounded flex justify-between items-center';
+      div.innerHTML = `<div><strong>${escapeHtml(h.title)}</strong><div class="small">Goal: ${h.goal} / day</div></div>
+        <div class="flex gap-2 items-center">
+          <button class="px-2 py-1 text-sm rounded log-habit ${todayLogged?'bg-green-200':''}" data-id="${h.id}">${todayLogged?'Done':'Log'}</button>
+          <button class="px-2 py-1 text-sm border del-habit" data-id="${h.id}">Delete</button>
+        </div>`;
+      list.appendChild(div);
+    });
+    list.querySelectorAll('.log-habit').forEach(b=>b.addEventListener('click', e=> {
+      const id=e.target.dataset.id; const h = state.habits.find(x=>x.id===id); if(!h) return;
+      h.logs = h.logs||[]; if(!h.logs.includes(isoToday())) h.logs.push(isoToday()); saveState(); refreshAll();
+    }));
+    list.querySelectorAll('.del-habit').forEach(b=>b.addEventListener('click', e=>{ if(!confirm('Delete habit?')) return; state.habits=state.habits.filter(x=>x.id!==b.dataset.id); saveState(); refreshAll(); }));
+  }
+
+  // --------- Bills (recurring) ----------
+  $('addBillBtn').addEventListener('click', ()=> {
+    const title = $('billTitle').value.trim(); const amount = Number($('billAmount').value||0); const date = $('billDate').value; const repeat = $('billRepeat').value;
+    if(!title||!amount||!date) return alert('Title, amount & due date required');
+    state.bills.push({ id: makeId('bill'), title, amount, date, repeat });
+    saveState(); $('billTitle').value=''; $('billAmount').value=''; $('billDate').value=''; refreshAll(); showView('bills');
+  });
+
+  function refreshBills(){
+    const list = $('billsList'); list.innerHTML = '';
+    if(state.bills.length===0) list.innerHTML = '<div class="small muted">No bills</div>';
+    state.bills.forEach(b=>{
+      const dueSoon = new Date(b.date) <= new Date(new Date().getTime() + 7*24*60*60*1000);
+      const div = document.createElement('div'); div.className='p-2 border rounded flex justify-between items-center';
+      div.innerHTML = `<div><strong>${escapeHtml(b.title)}</strong><div class="small">${formatDate(b.date)} • ${b.repeat}</div></div>
+        <div class="flex gap-2 items-center"><div class="font-semibold">₹${Number(b.amount).toFixed(2)}</div><button class="px-2 py-1 text-sm border del-bill" data-id="${b.id}">Delete</button></div>`;
+      if(dueSoon) { div.style.borderLeft='4px solid #ef4444'; }
+      list.appendChild(div);
+    });
+    list.querySelectorAll('.del-bill').forEach(b=>b.addEventListener('click', e=>{ if(!confirm('Delete bill?')) return; state.bills=state.bills.filter(x=>x.id!==b.dataset.id); saveState(); refreshAll(); }));
+  }
+
+  // --------- Contacts ----------
+  $('addContactBtn').addEventListener('click', ()=> {
+    const name = $('contactName').value.trim(); const phone = $('contactPhone').value.trim(); const bday = $('contactBirthday').value;
+    if(!name) return alert('Name required');
+    state.contacts.push({ id: makeId('c'), name, phone, birthday: bday });
+    saveState(); $('contactName').value=''; $('contactPhone').value=''; $('contactBirthday').value=''; refreshAll(); showView('contacts');
+  });
+
+  function refreshContacts(){
+    const list = $('contactsList'); list.innerHTML = '';
+    if(state.contacts.length===0) list.innerHTML = '<div class="small muted">No contacts</div>';
+    state.contacts.forEach(c=>{
+      const div = document.createElement('div'); div.className='p-2 border rounded flex justify-between items-center';
+      div.innerHTML = `<div><strong>${escapeHtml(c.name)}</strong><div class="small">${escapeHtml(c.phone)} ${c.birthday? '• '+formatDate(c.birthday):''}</div></div>
+        <div><button class="px-2 py-1 text-sm border del-contact" data-id="${c.id}">Delete</button></div>`;
+      list.appendChild(div);
+    });
+    list.querySelectorAll('.del-contact').forEach(b=>b.addEventListener('click', e=>{ if(!confirm('Delete contact?')) return; state.contacts=state.contacts.filter(x=>x.id!==b.dataset.id); saveState(); refreshAll(); }));
+  }
+
+  // --------- Files (attachments) ----------
+  $('uploadFileBtn').addEventListener('click', ()=> {
+    const fi = $('fileInput'); if(!fi.files || !fi.files[0]) return alert('Select a file');
+    const f = fi.files[0];
+    const r = new FileReader();
+    r.onload = ev => {
+      // store as data url (careful with large files)
+      const dataUrl = ev.target.result;
+      state.files.push({ id: makeId('file'), name: f.name, size: f.size, type: f.type, dataUrl, uploaded: new Date().toISOString() });
+      saveState(); fi.value=''; refreshAll(); showView('files');
+    };
+    r.readAsDataURL(f);
+  });
+
+  function refreshFiles(){
+    const list = $('filesList'); list.innerHTML = '';
+    if(state.files.length===0) list.innerHTML = '<div class="small muted">No attachments</div>';
+    state.files.slice().reverse().forEach(file=>{
+      const div = document.createElement('div'); div.className='p-2 border rounded flex justify-between items-center';
+      div.innerHTML = `<div><strong>${escapeHtml(file.name)}</strong><div class="small">${(file.size/1024).toFixed(1)} KB • ${file.type}</div></div>
+        <div class="flex gap-2 items-center"><a class="px-2 py-1 text-sm border" href="${file.dataUrl}" download="${file.name}">Download</a><button class="px-2 py-1 text-sm border del-file" data-id="${file.id}">Delete</button></div>`;
+      list.appendChild(div);
+    });
+    list.querySelectorAll('.del-file').forEach(b=>b.addEventListener('click', e=>{ if(!confirm('Delete file?')) return; state.files = state.files.filter(x=>x.id!==b.dataset.id); saveState(); refreshAll(); }));
+  }
+
+  // --------- Backup / Import / Export ----------
+  $('exportBtn').addEventListener('click', ()=>{
+    const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='justorganize-backup.json'; a.click();
+  });
+  $('importBtn').addEventListener('click', ()=> $('importFile').click());
+  $('importFile').addEventListener('change', (e)=>{
+    const f = e.target.files[0]; if(!f) return;
+    const r = new FileReader(); r.onload = ev => {
+      try {
+        const obj = JSON.parse(ev.target.result);
+        if(confirm('Importing will replace current data. Continue?')){ state = obj; saveState(); refreshAll(); alert('Imported'); }
+      } catch(err){ alert('Invalid file'); }
+    }; r.readAsText(f);
+  });
+
+  // --------- Notifications (Reminders) ----------
+  $('notifyPermission').addEventListener('click', async ()=>{
+    if(!("Notification" in window)) return alert('Notifications not supported');
+    const perm = await Notification.requestPermission();
+    if(perm === 'granted') alert('Notifications enabled');
+    else alert('Permission denied');
+  });
+
+  function sendNotification(title, body){
+    if(Notification.permission === 'granted') new Notification(title, { body });
+  }
+
+  // simple reminder check: bills due and events today -> notify
+  function checkReminders(){
+    const today = isoToday();
+    state.events.filter(ev => ev.date === today).forEach(ev => sendNotification('Event Today: '+ev.title, `${ev.time || ''}`));
+    state.bills.forEach(b => { if(b.date === today) sendNotification('Bill Due: '+b.title, `Amount: ₹${b.amount}`); });
+  }
+
+  // run reminders every minute
+  setInterval(checkReminders, 60*1000);
+  checkReminders();
+
+  // --------- Quick actions bindings ----------
+  $('quickAddTask').addEventListener('click', ()=> { showView('tasks'); window.scrollTo({top:0, behavior:'smooth'}); $('taskTitle').focus(); });
+  $('quickAddExpense').addEventListener('click', ()=> { showView('expenses'); $('expenseTitle').focus(); });
+  $('quickAddHabit').addEventListener('click', ()=> { showView('habits'); $('habitTitle').focus(); });
+
+  // theme toggle
+  $('themeToggle').addEventListener('click', ()=> {
+    document.documentElement.classList.toggle('dark');
+    localStorage.setItem('org_theme', document.documentElement.classList.contains('dark')?'dark':'light');
+  });
+  // restore theme
+  if(localStorage.getItem('org_theme')==='dark') document.documentElement.classList.add('dark');
+
+  // --------- Small helpers ----------
+  function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[m])); }
+
+  // generic refresh all views
+  function refreshAll(){
+    refreshDashboard(); refreshTasks(); refreshEvents(); refreshExpenses(); refreshHabits(); refreshBills(); refreshContacts(); refreshFiles();
+  }
+
+  // initial draw
+  refreshAll();
+
+  // --------- Utility: draw expenses breakdown on dashboard (already handled in refreshDashboard) ----------
+  function noop(){}
+
+  // expose for debugging
+  window.JustOrganize = { state, saveState, refreshAll };
+
+  </script>
+</body>
+</html>
